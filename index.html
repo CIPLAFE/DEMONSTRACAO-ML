@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Preços NetCasa: demonstração</title>
+<meta name="description" content="Demonstração, com dados inventados, da ferramenta interna da NetCasa Shop que calcula custo e margem dos próprios anúncios.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Crect width='1024' height='1024' rx='200' fill='%232e3192'/%3E%3Cpath d='M190 250h430l250 262-250 262H190z' fill='%23ffd84d'/%3E%3Ccircle cx='715' cy='512' r='65' fill='%232e3192'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --tinta: #1d2238; --tinta-2: #59617a; --linha: #d8dce8; --fundo: #eef0f6; --papel: #fff;
+  --marca: #2e3192; --marca-clara: #e8e9f8; --sol: #ffd84d;
+  --perda: #b93227; --perda-clara: #f8dcd8; --atencao: #8a5a00; --atencao-clara: #fbe9bd; --ganho: #1b7440; --ganho-clara: #d3eedd;
+  --num: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--tinta); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #7a7fe0; outline-offset: 2px; }
+.largura { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+.topo { background: var(--marca); color: #fff; }
+.topo .largura { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 60px; padding-top: 10px; padding-bottom: 10px; }
+.topo svg { width: 30px; height: 30px; flex: none; }
+.topo b { font: 600 19px/1.2 var(--num); }
+.topo span { margin-left: auto; color: #dfe0fa; font-size: 14.5px; }
+
+.abre { padding: 44px 0 30px; }
+h1 { font: 600 clamp(28px, 4.2vw, 42px)/1.12 var(--num); max-width: 32ch; text-wrap: balance; }
+.abre p { max-width: 66ch; margin-top: 14px; font-size: 17px; }
+.ficticio { display: inline-block; margin-top: 18px; padding: 9px 14px; border-radius: 6px; background: var(--atencao-clara); color: #6b4600; font-weight: 600; font-size: 15px; }
+
+.retorno { margin: 24px 0 0; background: var(--papel); border: 2px solid var(--marca); border-radius: 8px; padding: 20px 22px; }
+.retorno h2 { font: 600 21px/1.3 var(--num); }
+.retorno p { margin-top: 6px; max-width: 70ch; }
+.retorno output { display: block; margin: 14px 0; padding: 12px 14px; background: var(--fundo); border-radius: 6px; font: 17px/1.4 Consolas, monospace; overflow-wrap: anywhere; }
+
+.tela { display: grid; grid-template-columns: 330px minmax(0, 1fr); background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+.lista { list-style: none; border-right: 1px solid var(--linha); }
+.lista button { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 13px; align-items: center; width: 100%; padding: 14px 16px; background: none; border: 0; border-left: 5px solid transparent; border-bottom: 1px solid var(--linha); text-align: left; cursor: pointer; }
+.lista button:hover { background: #f7f8fc; }
+.lista button[aria-pressed="true"] { background: var(--marca-clara); border-left-color: var(--marca); }
+.lista strong { display: block; font-weight: 600; line-height: 1.3; }
+.lista small { display: block; color: var(--tinta-2); font-size: 13.5px; }
+.lista .val { font-family: var(--num); font-size: 15px; } .lista s { color: var(--tinta-2); font-size: 13.5px; }
+.foto { display: block; width: 62px; height: 62px; background: #fff; border: 1px solid var(--linha); border-radius: 6px; }
+
+.mesa { padding: 24px 26px 28px; min-width: 0; }
+.veredito { font: 500 clamp(20px, 2.5vw, 26px)/1.35 var(--num); min-height: 2.7em; }
+.selo { display: inline-block; font: 600 15px/1 var(--num); padding: 7px 11px; border-radius: 5px; margin-left: 6px; vertical-align: 2px; }
+.prejuizo { color: var(--perda); background: var(--perda-clara); } .abaixo { color: #6b4600; background: var(--atencao-clara); } .lucro { color: var(--ganho); background: var(--ganho-clara); }
+.regua { display: block; width: 100%; height: 160px; margin: 6px 0 8px; cursor: ew-resize; touch-action: pan-y; user-select: none; }
+.regua text { font: 13px var(--num); fill: var(--tinta); } .regua .fraco { fill: var(--tinta-2); font-size: 12.5px; paint-order: stroke; stroke: var(--papel); stroke-width: 4px; }
+.campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.campos label { display: grid; gap: 4px; font-size: 14px; color: var(--tinta-2); }
+.campos input { width: 100%; font: 18px/1.2 var(--num); color: var(--tinta); border: 1px solid #aab1c6; border-radius: 6px; padding: 10px 12px; background: #fff; }
+.campos input[aria-invalid="true"] { border-color: var(--perda); box-shadow: 0 0 0 2px var(--perda-clara); }
+.atalhos { display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0 24px; }
+.leve { border: 1px solid #aab1c6; background: #fff; border-radius: 6px; padding: 8px 13px; cursor: pointer; font-size: 14.5px; } .leve:hover { background: var(--marca-clara); }
+.conta { width: 100%; border-collapse: collapse; font-size: 15px; }
+.conta caption { text-align: left; font: 600 18px/1.3 var(--num); padding-bottom: 8px; }
+.conta th, .conta td { vertical-align: middle; } .conta th { font-weight: 400; text-align: left; padding: 7px 0; } .conta td:last-child { text-align: right; font: 16px var(--num); white-space: nowrap; }
+.conta .faixa { width: 38%; padding: 0 16px; } .conta i { display: block; height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; background: #a5a8d8; }
+.conta tr:first-child i { background: var(--marca); } .conta .total th, .conta .total td { border-top: 2px solid var(--tinta); font-weight: 700; padding: 10px 0 0; line-height: 1.5; }
+
+.sobre { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 44px; padding: 52px 0 20px; }
+h2 { font: 600 24px/1.25 var(--num); margin-bottom: 14px; }
+.le { border-top: 1px solid #c3c9da; }
+.le div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid #c3c9da; }
+.le dt { font-weight: 600; }
+.nao { padding-left: 20px; display: grid; gap: 9px; } .nao li::marker { color: var(--perda); content: "×  "; font-weight: 700; }
+.roda { padding: 26px 0 8px; max-width: 74ch; } .roda p + p { margin-top: 10px; }
+footer { margin-top: 40px; border-top: 1px solid #c3c9da; padding: 20px 0 36px; color: var(--tinta-2); font-size: 14.5px; }
+footer p { max-width: 86ch; }
+
+@media (max-width: 960px) { .tela { grid-template-columns: minmax(0, 1fr); } .lista { border-right: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .sobre { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+@media (max-width: 620px) {
+  .largura { padding: 0 16px; } .topo span { margin-left: 44px; width: 100%; } .abre { padding: 30px 0 22px; }
+  .lista { grid-template-columns: minmax(0, 1fr); } .mesa { padding: 20px 16px 22px; } .campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .conta .faixa { width: 24%; padding: 0 10px; } .le div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media (prefers-reduced-motion: no-preference) { .conta i { transition: width .18s ease-out; } }
+</style>
+</head>
+<body>
+<header class="topo"><div class="largura">
+  <svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M90 200h500l320 312-320 312H90z" fill="#ffd84d"/><circle cx="700" cy="512" r="75" fill="#2e3192"/></svg>
+  <b>Simulador de Preços NetCasa</b><span>Demonstração pública</span>
+</div></header>
+
+<main class="largura">
+  <section class="retorno" id="retorno" hidden aria-live="polite">
+    <h2 id="retTitulo"></h2><p id="retTexto"></p><output id="retCodigo" hidden></output><button type="button" class="leve" id="retCopiar" hidden>Copiar código</button>
+  </section>
+
+  <section class="abre">
+    <h1>Quanto sobra em cada venda, antes de mudar o preço</h1>
+    <p>Ferramenta interna da NetCasa Shop. A equipe escolhe um anúncio da própria loja no Mercado Livre, testa um preço e vê na hora o custo, a margem e o menor preço que ainda compensa.</p>
+    <p class="ficticio">Tudo abaixo é inventado: produtos, códigos, preços, custos e percentuais.</p>
+  </section>
+
+  <section class="tela" aria-label="Demonstração do simulador">
+    <ul class="lista" id="lista"></ul>
+    <div class="mesa">
+      <p class="veredito" id="veredito" aria-live="polite"></p>
+      <svg class="regua" id="regua" role="slider" tabindex="0" aria-label="Preço a simular. Use as setas para mudar"></svg>
+      <div class="campos">
+        <label>Preço a simular<input id="cPreco" inputmode="decimal" autocomplete="off"></label>
+        <label>Frete<input id="cFrete" inputmode="decimal" autocomplete="off"></label>
+        <label>Subsídio da campanha<input id="cSub" inputmode="decimal" autocomplete="off"></label>
+        <label>Margem desejada (%)<input id="cMeta" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="atalhos" id="atalhos"></div>
+      <table class="conta" id="conta"></table>
+    </div>
+  </section>
+  <noscript><p class="ficticio">A demonstração precisa de JavaScript. O texto abaixo explica a ferramenta.</p></noscript>
+
+  <section class="sobre">
+    <div>
+      <h2>O que a ferramenta precisa ler</h2>
+      <dl class="le">
+        <div><dt>Anúncios da loja</dt><dd>Código, SKU, título, situação e foto, para a equipe achar o produto certo.</dd></div>
+        <div><dt>Preço e promoção</dt><dd>O preço cheio e o promocional em vigor, como ponto de partida da simulação.</dd></div>
+        <div><dt>Frete e tarifa</dt><dd>O que é descontado do vendedor em cada venda.</dd></div>
+        <div><dt>Convites de campanha</dt><dd>O preço proposto e a parte paga pelo Mercado Livre, para avaliar antes de aderir.</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h2>O que ela não faz</h2>
+      <ul class="nao">
+        <li>Não altera anúncio, preço nem estoque.</li>
+        <li>Não entra em campanha nem sai dela.</li>
+        <li>Não lê dados de compradores.</li>
+        <li>Não consulta anúncios de outras lojas.</li>
+        <li>Não copia páginas do site do Mercado Livre.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="roda">
+    <h2>Para que serve a API</h2>
+    <p>Hoje a equipe leva esses dados para o simulador com a planilha de anúncios que o próprio Mercado Livre oferece ao vendedor. A planilha envelhece, e um preço desatualizado dá uma conta errada. Com a API oficial, em permissão de leitura, o simulador passa a consultar os anúncios da loja direto na fonte.</p>
+  </section>
+  <section class="roda">
+    <h2>Quem usa e onde fica</h2>
+    <p>É de uso exclusivo da equipe comercial da NetCasa Shop, com a conta da própria loja. Não é vendida nem oferecida a outros vendedores.</p>
+    <p>O simulador de verdade funciona só na rede interna da empresa, e os dados consultados ficam nela. Esta página existe para mostrar como ele funciona: não se conecta a nenhuma conta e não coleta dados de quem a visita.</p>
+  </section>
+</main>
+
+<footer><div class="largura"><p>NetCasa Shop Eletromóveis Ltda. Ferramenta própria, que não é produto do Mercado Livre nem tem endosso dele. Os móveis desta demonstração não existem.</p></div></footer>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const R = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const nbr = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = (v, c = 1) => (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }) + '%';
+
+/* Percentuais e produtos de exemplo. Nenhum vem da empresa. */
+const TARIFA = { 'Clássico': .10, Premium: .15 }, IMPOSTOS = .08;
+const FOTOS = {
+  girafa: '<g stroke-linecap="round" stroke-linejoin="round"><path d="M33 62 29 88M63 62l4 26M40 62l-1 20M56 62l1 20" stroke="#b9862a" stroke-width="5" fill="none"/><path d="M33 58V20h9v38z" fill="#ffd84d"/><path d="M33 22c-1-9 3-13 10-13 6 0 13 4 14 8 0 4-5 6-10 6z" fill="#ffd84d"/><path d="M36 10V4M43 9V3" stroke="#b9862a" stroke-width="3"/><circle cx="46" cy="14" r="1.8" fill="#1d2238"/><rect x="28" y="54" width="40" height="11" rx="5" fill="#ffd84d"/><g fill="#b9862a"><circle cx="37" cy="29" r="2.6"/><circle cx="39" cy="38" r="2.2"/><circle cx="36" cy="47" r="2.8"/><circle cx="45" cy="60" r="2.6"/><circle cx="57" cy="59" r="3"/></g></g>',
+  disco: '<path d="M34 52 24 86M62 52l10 34M48 54v32" stroke="#59617a" stroke-width="4" stroke-linecap="round"/><path d="M32 36a16 15 0 0 1 32 0z" fill="#bfe3ef"/><ellipse cx="48" cy="43" rx="41" ry="12" fill="#2e3192"/><ellipse cx="48" cy="39" rx="30" ry="6" fill="#5054c4"/><g fill="#ffd84d"><circle cx="18" cy="45" r="2.6"/><circle cx="33" cy="50" r="2.6"/><circle cx="48" cy="52" r="2.6"/><circle cx="63" cy="50" r="2.6"/><circle cx="78" cy="45" r="2.6"/></g>',
+  cogumelo: [[4, 6], [50, 6], [4, 51], [50, 51]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M15 17h12l3 21H12z" fill="#efe4cf"/><path d="M1 20C2 7 10 0 21 0s19 7 20 20z" fill="#c8453a"/><g fill="#fff"><circle cx="12" cy="11" r="3"/><circle cx="23" cy="7" r="2.6"/><circle cx="31" cy="14" r="3"/></g></g>`).join(''),
+  gato: '<path d="M28 30 20 90M68 30l8 60" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/><g fill="#c98d4b"><rect x="22" y="32" width="52" height="6" rx="2"/><rect x="20" y="52" width="56" height="6" rx="2"/><rect x="17" y="72" width="62" height="6" rx="2"/></g><g fill="#1d2238"><path d="M37 32c-2-10 2-14 8-15l-2-9 6 4h5l5-4-1 11c3 4 3 9 2 13z"/><path d="M60 29c9 1 11-6 8-12" fill="none" stroke="#1d2238" stroke-width="3" stroke-linecap="round"/></g><circle cx="48" cy="16" r="1.4" fill="#ffd84d"/><circle cx="54" cy="16" r="1.4" fill="#ffd84d"/><rect x="29" y="42" width="7" height="10" fill="#2e3192"/><rect x="38" y="44" width="6" height="8" fill="#ffd84d"/><circle cx="62" cy="67" r="5" fill="#c8453a"/>',
+};
+const PRODUTOS = [
+  { sku: 'DEMO-001', nome: 'Cadeira Girafa de Pescoço Alto', tipo: 'Clássico', cheio: 300, promo: 240, frete: 30, sub: 0, custo: 120, foto: 'girafa', vistos: [190, 205, 220, 250, 265] },
+  { sku: 'DEMO-002', nome: 'Mesa Disco Voador 5 Luzes', tipo: 'Premium', cheio: 800, promo: 650, frete: 80, sub: 0, custo: 400, foto: 'disco', vistos: [610, 640, 690, 720] },
+  { sku: 'DEMO-003', nome: 'Kit 4 Banquetas Cogumelo', tipo: 'Clássico', cheio: 300, promo: 230, frete: 40, sub: 0, custo: 160, foto: 'cogumelo', vistos: [215, 245, 260, 280] },
+  { sku: 'DEMO-004', nome: 'Estante Escada de Gato', tipo: 'Premium', cheio: 260, promo: null, frete: 25, sub: 0, custo: 90, foto: 'gato', vistos: [170, 200, 230] },
+];
+const foto = p => `<svg class="foto" viewBox="0 0 96 96" aria-hidden="true">${FOTOS[p.foto]}</svg>`;
+
+/* ---------- conta ---------- */
+const taxas = p => TARIFA[p.tipo] + IMPOSTOS;
+function calcular(p, e) {
+  const tarifa = e.preco * TARIFA[p.tipo], impostos = e.preco * IMPOSTOS, sobra = e.preco - tarifa - impostos - e.frete - p.custo + e.sub, margem = sobra / e.preco;
+  return { tarifa, impostos, sobra, margem, situacao: sobra < 0 ? 'prejuizo' : margem < e.meta ? 'abaixo' : 'lucro' };
+}
+function precoPara(p, e, meta) { const resta = 1 - taxas(p) - meta; return resta <= 0 ? null : Math.max(0, Math.ceil((e.frete + p.custo - e.sub) / resta * 100 - 1e-6) / 100); }
+/** "1.299,90", "1299.9" ou "1.299". Vazio ou texto vira null: frete vazio não é zero. */
+function ler(t) {
+  t = String(t).replace(/[R$\s%]/g, ''); if (!t) return null;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return /^\d+(\.\d+)?$/.test(t) && +t < 1e6 ? +t : null;
+}
+
+/* ---------- tela ---------- */
+let atual = PRODUTOS[0], est = {}, escala = null, arrasto = null;
+const CAMPOS = { cPreco: 'preco', cFrete: 'frete', cSub: 'sub', cMeta: 'meta' };
+const SELO = { prejuizo: 'Prejuízo', abaixo: 'Abaixo da margem', lucro: 'Lucro' };
+
+function lista() {
+  $('#lista').innerHTML = PRODUTOS.map((p, i) => `<li><button type="button" data-i="${i}" aria-pressed="${p === atual}">${foto(p)}<span><strong>${p.nome}</strong><small>${p.sku}, ${p.tipo}</small><span class="val">${R(p.promo ?? p.cheio)}${p.promo ? ` <s>${R(p.cheio)}</s>` : ''}</span></span></button></li>`).join('');
+}
+function escolher(p) {
+  atual = p; est = { preco: p.promo ?? p.cheio, frete: p.frete, sub: p.sub, meta: .10 };
+  document.querySelectorAll('#lista button').forEach((b, i) => b.setAttribute('aria-pressed', PRODUTOS[i] === p)); preencher(); desenhar();
+}
+function preencher(menos) { for (const [id, k] of Object.entries(CAMPOS)) if (id !== menos) { const c = $('#' + id); c.value = k === 'meta' ? String(+(est.meta * 100).toFixed(2)).replace('.', ',') : nbr(est[k]); c.removeAttribute('aria-invalid'); } }
+const mudarPreco = v => { est.preco = Math.round(v * 100) / 100; $('#cPreco').value = nbr(est.preco); $('#cPreco').removeAttribute('aria-invalid'); desenhar(); };
+
+function desenhar() {
+  const falta = !(est.preco > 0) ? 'Digite um preço maior que zero.' : est.frete == null ? 'Digite o frete. Se não houver, use 0.' : est.sub == null ? 'Digite o subsídio. Se não houver, use 0.' : est.meta == null || est.meta >= .7 ? 'Digite uma margem entre 0 e 69%.' : '';
+  $('#regua').style.visibility = $('#conta').style.visibility = $('#atalhos').style.visibility = falta ? 'hidden' : '';
+  if (falta) { $('#veredito').textContent = falta; return; }
+  const p = atual, c = calcular(p, est), min = precoPara(p, est, est.meta);
+  $('#veredito').innerHTML = `A ${R(est.preco)}, ${c.sobra < 0 ? 'faltam' : 'sobram'} <b>${R(Math.abs(c.sobra))}</b> por venda, <b>${pct(c.margem)}</b> do preço <span class="selo ${c.situacao}">${SELO[c.situacao]}</span>`;
+  $('#atalhos').innerHTML = [['Usar mínimo para ' + pct(est.meta, 0), min], ['Usar preço cheio', p.cheio], ['Usar promoção', p.promo]].filter(a => a[1]).map(([n, v]) => `<button type="button" class="leve" data-v="${v}">${n}: ${R(v)}</button>`).join('');
+  const linhas = [['Preço de venda', est.preco, 1], [`Tarifa de venda, ${pct(TARIFA[p.tipo], 0)}`, c.tarifa, -1], [`Impostos, ${pct(IMPOSTOS, 0)}`, c.impostos, -1], ['Frete', est.frete, -1], ['Custo do produto', p.custo, -1]];
+  if (est.sub) linhas.push(['Subsídio da campanha', est.sub, 1]);
+  $('#conta').innerHTML = `<caption>Para onde vai o preço</caption><tbody>${linhas.map(([n, v, s]) => `<tr><th scope="row">${n}</th><td class="faixa"><i style="width:${Math.min(100, v / est.preco * 100)}%"></i></td><td>${s < 0 ? '−' : ''}${R(v)}</td></tr>`).join('')}<tr class="total"><th scope="row">${c.sobra < 0 ? 'Falta' : 'Sobra'}</th><td class="faixa"></td><td>${c.sobra < 0 ? '−' : ''}${R(Math.abs(c.sobra))}</td></tr></tbody>`;
+  regua(precoPara(p, est, 0), min);
+}
+
+/* ---------- régua ---------- */
+function regua(zero, min) {
+  const svg = $('#regua'), W = svg.clientWidth || 700, x0 = 8, x1 = W - 8, y = 68, h = 34, vals = [zero, min, est.preco, atual.cheio, atual.promo].filter(v => v > 0);
+  const { lo, hi } = arrasto || { lo: Math.min(...vals) * .86, hi: Math.max(...vals) * 1.08 }, k = (x1 - x0) / (hi - lo), X = v => Math.min(x1, Math.max(x0, x0 + (v - lo) * k));
+  escala = { lo, hi, k, x0 };
+  let textos = '';
+  const z = X(zero), t = X(min), faixa = (a, b, tom, txt, fim) => {
+    if (b - a > txt.length * 7.4 + 18) textos += `<text x="${fim ? b - 12 : a + 10}" y="${y + 22}" text-anchor="${fim ? 'end' : 'start'}" style="fill:var(--${tom});stroke:var(--${tom}-clara);stroke-width:6px;paint-order:stroke">${txt}</text>`;
+    return b - a < 3 ? '' : `<rect x="${a}" y="${y}" width="${b - a - 2}" height="${h}" rx="4" fill="var(--${tom}-clara)"/>`;
+  };
+  let s = faixa(x0, z, 'perda', 'Prejuízo') + faixa(z, t, 'atencao', 'Abaixo da margem') + faixa(t, x1, 'ganho', 'Lucro', true);
+  const fim = [-1, -1, -1];
+  for (const [n, v] of [['Empate', zero], ['Mínimo', min], ['Promoção', atual.promo], ['Preço cheio', atual.cheio]].filter(r => r[1] > 0).sort((a, b) => a[1] - b[1])) {
+    const r1 = `${n} ${R(v)}`, w = r1.length * 7; let tx = Math.max(x0, Math.min(x1 - w, X(v) - w / 2)), r = fim.findIndex(f => f < tx - 8);
+    if (r < 0) continue; fim[r] = tx + w; const ty = y + h + 20 + r * 17;
+    s += `<line x1="${X(v)}" x2="${X(v)}" y1="${y - 3}" y2="${ty - 12}" stroke="#59617a"/><text class="fraco" x="${tx}" y="${ty}">${r1}</text>`;
+  }
+  s += textos + atual.vistos.filter(v => v > lo && v < hi).map(v => `<circle cx="${X(v)}" cy="${y - 10}" r="4" fill="#7a7fe0" stroke="#fff"/>`).join('') + `<text class="fraco" x="${x0}" y="12">Cada ponto é um preço já simulado</text>`;
+  const p = X(est.preco), rot = R(est.preco), w = rot.length * 9 + 18, bx = Math.min(x1 - w, Math.max(x0, p - w / 2));
+  s += `<line x1="${p}" x2="${p}" y1="44" y2="${y + h + 4}" stroke="var(--marca)" stroke-width="3"/><rect x="${bx}" y="20" width="${w}" height="27" rx="5" fill="var(--marca)"/><text x="${bx + w / 2}" y="39" text-anchor="middle" style="fill:#fff;font-size:16px">${rot}</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} 160`); svg.innerHTML = s;
+  for (const [n, v] of [['valuemin', lo.toFixed(2)], ['valuemax', hi.toFixed(2)], ['valuenow', est.preco.toFixed(2)], ['valuetext', rot]]) svg.setAttribute('aria-' + n, v);
+}
+const doPonteiro = e => { const a = arrasto; return Math.min(a.hi, Math.max(a.lo, a.lo + (e.clientX - $('#regua').getBoundingClientRect().left - a.x0) / a.k)); };
+$('#regua').onpointerdown = e => { arrasto = escala; $('#regua').setPointerCapture(e.pointerId); mudarPreco(doPonteiro(e)); };
+$('#regua').onpointermove = e => { if (arrasto) mudarPreco(doPonteiro(e)); };
+$('#regua').onpointerup = $('#regua').onpointercancel = () => { if (arrasto) { arrasto = null; desenhar(); } };
+$('#regua').onkeydown = e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); mudarPreco(Math.max(1, est.preco + d * (e.shiftKey ? 10 : 1))); } };
+
+$('#lista').onclick = e => { const b = e.target.closest('[data-i]'); if (b) escolher(PRODUTOS[b.dataset.i]); };
+$('#atalhos').onclick = e => { const b = e.target.closest('[data-v]'); if (b) mudarPreco(+b.dataset.v); };
+for (const [id, k] of Object.entries(CAMPOS)) $('#' + id).oninput = e => {
+  const v = ler(e.target.value), ruim = v == null || (k === 'preco' && !v) || (k === 'meta' && v >= 70);
+  e.target.toggleAttribute('aria-invalid', false); if (ruim) e.target.setAttribute('aria-invalid', 'true');
+  est[k] = v == null ? null : k === 'meta' ? v / 100 : v; desenhar();
+};
+addEventListener('resize', desenhar);
+
+/* ---------- volta da autorização: mostra o código para a pessoa levar ao simulador. Nada é enviado nem guardado. ---------- */
+const volta = new URLSearchParams(location.search), codigo = volta.get('code');
+if (codigo || volta.get('error')) {
+  $('#retorno').hidden = false;
+  $('#retTitulo').textContent = codigo ? 'Autorização recebida' : 'A autorização não foi concluída';
+  $('#retTexto').textContent = codigo ? 'Copie o código e cole no simulador, na tela Ajustes. Ele vale por poucos minutos e não funciona sozinho. Não envie por mensagem.' : 'Volte ao simulador e tente de novo com o login de administrador da conta.';
+  if (codigo) {
+    const o = $('#retCodigo'), b = $('#retCopiar'); o.textContent = codigo; o.hidden = b.hidden = false;
+    b.onclick = async () => { try { await navigator.clipboard.writeText(codigo); b.textContent = 'Código copiado'; } catch { getSelection().selectAllChildren(o); b.textContent = 'Aperte Ctrl+C'; } };
+  }
+  history.replaceState(null, '', location.pathname);
+}
+lista(); escolher(PRODUTOS[0]);
+</script>
+</body>
+</html>
